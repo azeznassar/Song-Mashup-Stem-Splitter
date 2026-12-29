@@ -63,6 +63,8 @@
     }
   }
 
+  // gives the page a moment between parts. Timers would do, but browsers slow them to one a minute in hidden tabs
+  const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r() }; c.port2.postMessage(0) });
   // A processor turns one normalized segment (L, R: Float32Array(SEG)) into Float32Array(8*SEG): stem s, channel c at (s*2+c)*SEG.
   // run(Float32Array mix_spec) -> Promise<Float32Array stems_spec>
   function processor(run) {
@@ -111,7 +113,7 @@
         }
         for (let i = 0; i < n; i++) { const g = s0 + i - lead; if (g >= 0 && g < N) wsum[g] += w(i) }
         done++; onProgress(done / K, done, K);
-        await new Promise(r => setTimeout(r, 0));
+        await breathe();
       }
     };
     await Promise.all(procs.map(worker));

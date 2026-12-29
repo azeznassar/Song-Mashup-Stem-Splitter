@@ -51,14 +51,21 @@ if (typeof AudioWorkletProcessor === 'function') {
   });
 } else if (typeof importScripts === 'function') {
   // Saving. Takes a whole stem and returns it at the new key and speed.
+  // With `beats` it follows another song instead: beats.to[i] is when a beat should be heard, beats.from[i] where it is in the stem.
   onmessage = async e => {
     try {
-      const { engine, channels, sampleRate, rate, semitones } = e.data;
+      const { engine, channels, sampleRate, rate, semitones, beats, seconds } = e.data;
       importScripts(engine);
-      const s = await Stretcher.create(channels.length, sampleRate), n = Math.round(channels[0].length / rate), N = 256;
+      const s = await Stretcher.create(channels.length, sampleRate), n = Math.round(beats ? seconds * sampleRate : channels[0].length / rate), N = 256;
       const out = channels.map(() => new Float32Array(n + N)), scratch = channels.map(() => new Float32Array(N));
       const read = (c, from, into) => { const x = channels[c], a = Math.max(0, from), b = Math.min(x.length, from + into.length); into.fill(0); if (b > a) into.set(x.subarray(a, b), a - from) };
-      for (let t = -N * Math.ceil((s.length + s.outLatency) / N); t < n; t += N) s.block(read, (t + s.outLatency) * rate, rate, semitones, t < 0 ? scratch : out, Math.max(0, t), N);
+      let i = 0; const follow = t => { // output second -> [input second, speed there]
+        const { to, from } = beats; while (i < to.length - 2 && to[i + 1] <= t) i++; const r = (from[i + 1] - from[i]) / (to[i + 1] - to[i]); return [from[i] + (t - to[i]) * r, r];
+      };
+      for (let t = -N * Math.ceil((s.length + s.outLatency) / N); t < n; t += N) {
+        const [at, r] = beats ? follow((t + s.outLatency) / sampleRate) : [(t + s.outLatency) / sampleRate * rate, rate];
+        s.block(read, at * sampleRate, r, semitones, t < 0 ? scratch : out, Math.max(0, t), N);
+      }
       const done = out.map(x => x.slice(0, n)); postMessage({ out: done }, done.map(x => x.buffer));
     } catch (err) { postMessage({ error: String(err && err.message || err) }) }
   };

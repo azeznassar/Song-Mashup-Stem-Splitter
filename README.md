@@ -11,14 +11,19 @@ Everything runs in your browser. Songs are never uploaded.
 - Splits a song into vocals, drums, bass and melody
 - Finds the key, Camelot code and BPM, and shows which keys mix well with it
 - Changes the key and speed separately, while the song plays
-- Loops any part: drag across the waveform
+- Loops any part: drag across the waveform, and it snaps to the beat
+- Plays a click on the beat, with a higher click at the start of each bar
+- Puts the vocals of one song over the instrumental of another, matched in beat and key
 - Plays the instrumental, a cappella, drums or melody on their own
 - Mutes, solos and sets the volume of each stem
 - Saves one stem, all stems in a ZIP, or your own mix, as WAV files at the key and speed you chose
 - Lists the key and BPM of many songs at once: drop several files or a folder, sort the list and save it as CSV
+- Splits a whole list in one go, and keeps finished songs in your browser so they reopen straight away
 - Works on phones, and has a dark mode
 
 ![A list of songs with their key and BPM](screenshots/songs.png)
+
+![Vocals from one song over the instrumental of another](screenshots/mashup.png)
 
 | Dark mode, with a loop | Phone |
 |---|---|
@@ -33,7 +38,8 @@ https://azeznassar.github.io/Song-Splitter/
 - The first song downloads about 63 MB of models and software. The browser normally keeps the models after that.
 - Splitting a full song usually takes a few minutes, depending on your computer.
 - **Highest** quality downloads another 48 MB, needs about 4 GB of free memory and is much slower.
-- When you drop several songs, they are all checked for key and BPM, but each one is only split into stems when you open it.
+- When you drop several songs, they are all checked for key and BPM. Each one is split into stems when you open it, or press **Split all** to do them one after another. Keep the page open while it works.
+- Saved songs take up space in your browser, about 170 MB for a 4-minute song. Remove them from the list at any time. Clearing your browser's data removes them too.
 - Changing the key leaves the drums at their original pitch, because shifted drums sound unnatural.
 - Key and BPM are estimates. BPM can come out at half or double the real tempo, and one click corrects it.
 
@@ -42,7 +48,7 @@ https://azeznassar.github.io/Song-Splitter/
 | Path | What it is |
 |---|---|
 | `index.html` | The page, its styles and most of the code |
-| `js/` | Stem splitting, beat detection, key and speed changes, and file saving |
+| `js/` | Stem splitting, beat detection, key and speed changes, saved songs, and file saving |
 | `models/` | The AI models, in ONNX format |
 | `vendor/` | ONNX Runtime Web, which runs the models, and the Signalsmith Stretch engine |
 | `demo/` | The demo song and its stems |

@@ -1,15 +1,15 @@
-// Listens to 30 seconds of a song with the Beat This! network and reports the tempo it hears.
+// Listens to a song with the Beat This! network. {x} alone asks for the tempo of an excerpt; {x, whole: true} asks for every beat.
 // The first message brings the model; later ones reuse it.
 let session = null;
 self.onmessage = async e => {
   try {
-    const { base, model, x } = e.data;
+    const { base, model, x, whole } = e.data;
     if (!session) {
-      importScripts(base + 'vendor/ort.webgpu.min.js', base + 'js/beat.js');
+      importScripts(base + 'vendor/ort.webgpu.min.js', base + 'js/beat.js' + self.location.search);
       ort.env.wasm.wasmPaths = base + 'vendor/'; ort.env.wasm.numThreads = 1;
       session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] });
     }
-    const m = BeatNet.mel(x), r = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', m.data, m.dims) });
-    postMessage({ bpm: BeatNet.tempo(r.beat.data) });
-  } catch (err) { postMessage({ bpm: 0, msg: String(err && err.message || err) }) }
+    const run = async m => { const r = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', m.data, m.dims) }); return { beat: r.beat.data, down: r.downbeat.data } };
+    postMessage(whole ? { beats: await BeatNet.listen(x, run) } : { bpm: BeatNet.tempo((await run(BeatNet.mel(x))).beat) });
+  } catch (err) { postMessage({ bpm: 0, beats: null, msg: String(err && err.message || err) }) }
 };
