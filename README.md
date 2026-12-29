@@ -4,7 +4,7 @@ Split any song into stems. Get its key and BPM.
 
 Everything runs in your browser. Songs are never uploaded.
 
-![Song Splitter & Key Finder in light mode](screenshots/light.png)
+![Song Splitter & Key Finder with a looped part](screenshots/dark.png)
 
 ## What it does
 
@@ -15,19 +15,19 @@ Everything runs in your browser. Songs are never uploaded.
 - Plays a click on the beat, with a higher click at the start of each bar
 - Puts the vocals of one song over the instrumental of another, matched in beat and key
 - Plays the instrumental, a cappella, drums or melody on their own
-- Mutes, solos and sets the volume of each stem
-- Saves one stem, all stems in a ZIP, or your own mix, as WAV files at the key and speed you chose
+- Mutes, solos and sets the volume of each stem, on a timeline with bar numbers and level meters
+- Saves one stem, all stems in a ZIP, or your own mix, as MP3 or WAV at the key and speed you chose. MP3s carry the title, key and BPM inside the file
 - Lists the key and BPM of many songs at once: drop several files or a folder, sort the list and save it as CSV
 - Splits a whole list in one go, and keeps finished songs in your browser so they reopen straight away
-- Works on phones, and has a dark mode
+- Works on phones, and has a light mode
 
 ![A list of songs with their key and BPM](screenshots/songs.png)
 
 ![Vocals from one song over the instrumental of another](screenshots/mashup.png)
 
-| Dark mode, with a loop | Phone |
+| Light mode | Phone |
 |---|---|
-| <img src="screenshots/dark.png" width="560" alt="Dark mode with a changed key and a looped part"> | <img src="screenshots/phone.png" width="220" alt="Phone layout"> |
+| <img src="screenshots/light.png" width="560" alt="Light mode"> | <img src="screenshots/phone.png" width="220" alt="Phone layout"> |
 
 ## Run it
 
@@ -40,6 +40,7 @@ https://azeznassar.github.io/Song-Splitter/
 - **Highest** quality downloads another 48 MB, needs about 4 GB of free memory and is much slower.
 - When you drop several songs, they are all checked for key and BPM. Each one is split into stems when you open it, or press **Split all** to do them one after another. Keep the page open while it works.
 - Saved songs take up space in your browser, about 170 MB for a 4-minute song. Remove them from the list at any time. Clearing your browser's data removes them too.
+- MP3s are saved at 256 kbit/s, about a fifth of the size of WAV. Choose WAV to keep full quality for more editing.
 - Changing the key leaves the drums at their original pitch, because shifted drums sound unnatural.
 - Key and BPM are estimates. BPM can come out at half or double the real tempo, and one click corrects it.
 
@@ -50,7 +51,7 @@ https://azeznassar.github.io/Song-Splitter/
 | `index.html` | The page, its styles and most of the code |
 | `js/` | Stem splitting, beat detection, key and speed changes, saved songs, and file saving |
 | `models/` | The AI models, in ONNX format |
-| `vendor/` | ONNX Runtime Web, which runs the models, and the Signalsmith Stretch engine |
+| `vendor/` | ONNX Runtime Web, which runs the models, the Signalsmith Stretch engine, the MP3 encoder and the font |
 | `demo/` | The demo song and its stems |
 | `licenses/` | Licences for the work this is built on |
 
@@ -60,5 +61,7 @@ https://azeznassar.github.io/Song-Splitter/
 - BPM: [Beat This!](https://github.com/CPJKU/beat_this), using the ONNX file from [beat_this_cpp](https://github.com/mosynthkey/beat_this_cpp) (both MIT)
 - Key: profiles by Albrecht and Shanahan (2013), tuned with the [POP909 dataset](https://github.com/music-x-lab/POP909-Dataset) (MIT)
 - Key and speed changes: [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT)
+- MP3 files: [LAME](https://lame.sourceforge.io), through [lamejs](https://github.com/shijinyu/lamejs) (LGPL)
+- Font: [Barlow](https://github.com/jpt/barlow) (OFL)
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Demo song: an excerpt of [Let's Go Fishin'](https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin) by Karissa Hobbs, split into stems, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). **Non-commercial use only**, so replace the files in `demo/` before any commercial use.
