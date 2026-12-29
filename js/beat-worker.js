@@ -3,9 +3,9 @@
 let session = null;
 self.onmessage = async e => {
   try {
-    const { base, model, x, whole } = e.data;
+    const { base, ort: file, model, x, whole } = e.data;
     if (!session) {
-      importScripts(base + 'vendor/ort.webgpu.min.js', base + 'js/beat.js' + self.location.search);
+      importScripts(base + 'vendor/' + file, base + 'js/beat.js' + self.location.search);
       ort.env.wasm.wasmPaths = base + 'vendor/'; ort.env.wasm.numThreads = 1;
       session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] });
     }

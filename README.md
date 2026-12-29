@@ -11,7 +11,8 @@ Everything runs in your browser. Songs are never uploaded.
 - Splits a song into vocals, drums, bass and melody
 - Finds the key, Camelot code and BPM, and shows which keys mix well with it
 - Changes the key and speed separately, while the song plays
-- Loops any part: drag across the waveform, and it snaps to the beat
+- Loops any part: drag across the waveform, and it snaps to the beat. Save the loop as a WAV that repeats without a gap and carries its tempo, for music software
+- Zooms in on the timeline, down to single beats
 - Plays a click on the beat, with a higher click at the start of each bar
 - Puts the vocals of one song over the instrumental of another, matched in beat and key
 - Plays the instrumental, a cappella, drums or melody on their own
@@ -19,6 +20,7 @@ Everything runs in your browser. Songs are never uploaded.
 - Saves one stem, all stems in a ZIP, or your own mix, as MP3 or WAV at the key and speed you chose. MP3s carry the title, key and BPM inside the file
 - Lists the key and BPM of many songs at once: drop several files or a folder, sort the list and save it as CSV
 - Splits a whole list in one go, and keeps finished songs in your browser so they reopen straight away
+- Remembers each song's mix: volumes, mutes, key, speed, loop and borrowed vocals
 - Works on phones, and has a light mode
 
 ![A list of songs with their key and BPM](screenshots/songs.png)
@@ -35,8 +37,9 @@ https://azeznassar.github.io/Song-Splitter/
 
 ## Good to know
 
-- The first song downloads about 63 MB of models and software. The browser normally keeps the models after that.
-- Splitting a full song usually takes a few minutes, depending on your computer.
+- The first song downloads about 50 to 65 MB of models and software. The browser normally keeps the models after that.
+- Splitting a full song usually takes a few minutes, depending on your computer. Chrome and Edge can also use the graphics card. Safari uses the processor only.
+- Splitting needs about 1.6 GB of free memory for each processor core it uses. Phones use one core, and older phones may not manage it.
 - **Highest** quality downloads another 48 MB, needs about 4 GB of free memory and is much slower.
 - When you drop several songs, they are all checked for key and BPM. Each one is split into stems when you open it, or press **Split all** to do them one after another. Keep the page open while it works.
 - Saved songs take up space in your browser, about 170 MB for a 4-minute song. Remove them from the list at any time. Clearing your browser's data removes them too.

@@ -1,13 +1,18 @@
 // Builds WAV and ZIP files in the browser.
 (function (G) {
-  // 16-bit WAV from one Float32Array per channel, as bytes
-  function wav(chs, sampleRate) {
-    const n = chs[0].length, nc = chs.length, bytes = new Uint8Array(44 + n * nc * 2), v = new DataView(bytes.buffer);
+  // 16-bit WAV from one Float32Array per channel, as bytes.
+  // loop {beats, per, bpm}: marks the file as a loop, so music software can match its tempo (ACID and sampler chunks)
+  function wav(chs, sampleRate, loop) {
+    const n = chs[0].length, nc = chs.length, end = 44 + n * nc * 2, bytes = new Uint8Array(end + (loop ? 32 + 68 : 0)), v = new DataView(bytes.buffer);
     const text = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) };
-    text(0, 'RIFF'); v.setUint32(4, 36 + n * nc * 2, true); text(8, 'WAVE'); text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true);
+    text(0, 'RIFF'); v.setUint32(4, bytes.length - 8, true); text(8, 'WAVE'); text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true);
     v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * nc * 2, true); v.setUint16(32, nc * 2, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * nc * 2, true);
     const x = new Int16Array(bytes.buffer, 44);
     for (let c = 0; c < nc; c++) { const y = chs[c]; for (let i = 0, o = c; i < n; i++, o += nc) { const s = y[i] > 1 ? 1 : y[i] < -1 ? -1 : y[i]; x[o] = s < 0 ? s * 32768 : s * 32767 } }
+    if (loop) {
+      text(end, 'acid'); v.setUint32(end + 4, 24, true); v.setUint16(end + 12, 60, true); v.setUint16(end + 14, 0x8000, true); v.setUint32(end + 20, loop.beats, true); v.setUint16(end + 24, 4, true); v.setUint16(end + 26, loop.per, true); v.setFloat32(end + 28, loop.bpm, true);
+      const s = end + 32; text(s, 'smpl'); v.setUint32(s + 4, 60, true); v.setUint32(s + 16, Math.round(1e9 / sampleRate), true); v.setUint32(s + 20, 60, true); v.setUint32(s + 36, 1, true); v.setUint32(s + 56, n - 1, true);
+    }
     return bytes;
   }
   const CRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c }
