@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Song Splitter &amp; Key Finder</title>
-<meta name="claude:search" content="A drag-and-drop song analyzer that detects a track's musical key, Camelot code and BPM, and splits it into vocal, drum, bass and melody stems in the browser with an on-device AI model (SCNet), with a ready-split demo song. Drop an audio file, read the key and tempo, then mute, solo and download each stem as WAV. A clean, minimal white page with a dark mode button, with one blue accent, stems on a shared timeline and a floating playback bar. Similar to a key and BPM finder combined with a stem splitter or karaoke maker.">
+<meta name="description" content="Split any song into vocals, drums, bass and melody, and find its key and BPM. Runs entirely in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 input[type=range]:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>try{if(localStorage.getItem('stemdrop-look')==='dark')document.documentElement.dataset.look='dark'}catch(e){}</script>
+<script>try{if(localStorage.getItem('song-splitter-look')==='dark')document.documentElement.dataset.look='dark'}catch(e){}</script>
 </head>
 <body>
 
@@ -151,7 +151,7 @@ kbd{font:600 13px -apple-system,Inter,system-ui,sans-serif;color:var(--ink);back
   <div class="more">
     <details><summary>Key and mixing guide</summary><div class="keys"><div class="wheel" id="wheel"></div><div><p>Songs in the light blue keys blend well with this one. The bars show how much of each note was heard; blue is the home note. Key and tempo are estimates, so trust your ears.</p><div class="chroma" id="chroma"></div><div id="facts" hidden style="display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center"><button id="copy">Copy key and tempo</button><span>Average level <span id="kLoud"></span></span></div></div></div></details>
     <details><summary>Keyboard shortcuts</summary><div><p><kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> skip 5 seconds &nbsp; <kbd>Home</kbd> back to start &nbsp; <kbd>L</kbd> repeat &nbsp; <kbd>1</kbd> to <kbd>5</kbd> choose what plays</p></div></details>
-    <details><summary>About and credits</summary><div><p>Your song is never uploaded. An AI model on your device separates the stems, which usually takes a few minutes. Models are downloaded once and kept: about 75 MB for stems and tempo, plus 63 MB if you choose Highest, which uses a larger model, needs about 4 GB of free memory and can take many times longer.</p><p>Demo song: <a href="https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin">Let’s Go Fishin’</a> by Karissa Hobbs, a shortened excerpt, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> (non-commercial).</p><p>AI stems: SCNet and SCNet-large by Weinan Tong and colleagues (MIT licence), weights as published in ZFTurbo's Music-Source-Separation-Training (MIT), converted with audiojs's @audio/neural-separate scripts; runs on ONNX Runtime Web (MIT). Tempo: Beat This! by Foscarin, Schlüter and Widmer (MIT), combined with rhythm analysis. Key: built on key profiles by Albrecht and Shanahan (2013) and tuned with songs from the POP909 dataset.</p></div></details>
+    <details><summary>About and credits</summary><div><p>Your song is never uploaded. An AI model on your device separates the stems, which usually takes a few minutes. Models are downloaded once and kept: about 63 MB for stems and tempo, plus 48 MB if you choose Highest, which uses a larger model, needs about 4 GB of free memory and can take many times longer.</p><p>Demo song: <a href="https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin">Let’s Go Fishin’</a> by Karissa Hobbs, a shortened excerpt, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> (non-commercial).</p><p>AI stems: SCNet and SCNet-large by Weinan Tong and colleagues (MIT licence), weights as published in ZFTurbo's Music-Source-Separation-Training (MIT), converted with audiojs's @audio/neural-separate scripts; runs on ONNX Runtime Web (MIT). Tempo: Beat This! by Foscarin, Schlüter and Widmer (MIT), combined with rhythm analysis. Key: built on key profiles by Albrecht and Shanahan (2013) and tuned with songs from the POP909 dataset.</p></div></details>
   </div>
 </main>
 
@@ -260,7 +260,7 @@ postMessage({type:'analysis',id,a:{tempo:tempo(m,sr),key:key(m,sr),rmsDb:20*Math
 catch(err){postMessage({type:'error',id,msg:String(err&&err.message||err)})}};
 </script>
 
-<script src="scnet.js"></script>
+<script src="js/scnet.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),all=q=>document.querySelectorAll(q);
@@ -273,7 +273,7 @@ const PRESETS=[['Full mix',id=>true],['Instrumental',id=>id!=='voc'],['A cappell
 const ICON={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
  save:'<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'};
 
-let ctx=null,master=null,orig=null,bufs=null,srcs=[],gains={},playing=false,offset=0,startAt=0,job=0,worker=null,curName='',downloads=null,analysis=null,isDemo=false;
+let ctx=null,master=null,orig=null,bufs=null,srcs=[],gains={},playing=false,offset=0,startAt=0,job=0,worker=null,curName='',analysis=null,isDemo=false;
 let curKey=null,altKey=null,bpm=0,looping=false,scrub=null,opening=0,want=null,demoWait=false,bpmSet=false;
 const mix={};for(const s of LANES)mix[s.id]={vol:1,mute:false,solo:false};
 const ai={job:-1,run:0,busy:false,done:false,engine:null,ran:''};
@@ -338,9 +338,9 @@ $('presets').innerHTML=PRESETS.map((p,i)=>'<button data-p="'+i+'">'+p[0]+'</butt
 function laneNote(t){all('.lane[data-id]').forEach(r=>{const id=r.dataset.id;r.querySelector('.tl p').textContent=bufs&&bufs[id]?'':t})}
 function syncMix(){const L=live();all('.lane[data-id]').forEach(r=>{const id=r.dataset.id,m=mix[id],has=!!(bufs&&bufs[id]);
   r.querySelector('[data-a=mute]').setAttribute('aria-pressed',m.mute);r.querySelector('[data-a=solo]').setAttribute('aria-pressed',m.solo);{const v=r.querySelector('input');v.value=m.vol;fill(v)}
-  r.querySelectorAll('.who button,input').forEach(b=>b.disabled=!has);r.querySelector('.save').hidden=!(downloads&&has);r.classList.toggle('off',has&&level(id)===0)});
+  r.querySelectorAll('.who button,input').forEach(b=>b.disabled=!has);r.querySelector('.save').hidden=!has;r.classList.toggle('off',has&&level(id)===0)});
  all('#presets button').forEach((b,i)=>{b.disabled=!orig;b.setAttribute('aria-pressed',bufs&&want===null?String(L.every(s=>!mix[s.id].solo&&mix[s.id].mute===!PRESETS[i][1](s.id))):String(i===0));b.classList.toggle('wait',want===i)});
- $('saveMix').hidden=!(downloads&&bufs);$('saveMix').disabled=!L.some(s=>level(s.id)>0);applyGains()}
+ $('saveMix').hidden=!bufs;$('saveMix').disabled=!L.some(s=>level(s.id)>0);applyGains()}
 
 function setStems(b){const t=pos(),was=playing;stop();offset=t;bufs=b;laneNote('');if(want!==null){const w=want;want=null;preset(w);status(restNote())}else syncMix();drawAll();if(was)play()}
 function buildStems(d){const sr=orig.sampleRate,n=orig.length,c=ensureCtx(),mk=(a,b)=>{const B=c.createBuffer(2,n,sr);B.copyToChannel(a,0);B.copyToChannel(b,1);return B};
@@ -360,19 +360,11 @@ function applyGains(){if(ctx)for(const id in gains)gains[id].gain.setTargetAtTim
 
 // ---------- saving ----------
 async function save(chs,label){const base=(curName.replace(/[^\p{L}\p{N}\-_ ]+/gu,'').trim()||'track')+' - '+label;
- await downloads.save({filename:base+'.zip',data:zip(base+'.wav',new Uint8Array(await wav(chs,bufs.voc.sampleRate).arrayBuffer()))})}
+ const a=document.createElement('a');a.href=URL.createObjectURL(wav(chs,bufs.voc.sampleRate));a.download=base+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function saveStem(b,id){b.disabled=true;try{await save([0,1].map(c=>bufs[id].getChannelData(c)),LANES.find(s=>s.id===id).name.toLowerCase())}catch(e){if(e&&e.code!=='declined')status('That stem was not saved.',true)}b.disabled=false}
 $('saveMix').addEventListener('click',async e=>{const b=e.currentTarget,on=[...$('presets').children].find(x=>x.getAttribute('aria-pressed')==='true');
  try{let pk=1;const chs=[0,1].map(c=>{const o=new Float32Array(bufs.voc.length);for(const s of live()){const g=level(s.id),x=bufs[s.id].getChannelData(c);if(g)for(let i=0;i<o.length;i++)o[i]+=x[i]*g}for(let i=0;i<o.length;i++){const a=Math.abs(o[i]);if(a>pk)pk=a}return o});
   if(pk>1)for(const o of chs)for(let i=0;i<o.length;i++)o[i]/=pk;await save(chs,on?on.textContent.toLowerCase():'custom mix');flash(b,'Saved')}catch(err){flash(b,'Not saved')}});
-
-const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function zip(name,data){let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=CRC[(c^data[i])&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
- const nm=new TextEncoder().encode(name),lh=new DataView(new ArrayBuffer(30)),ch=new DataView(new ArrayBuffer(46)),ed=new DataView(new ArrayBuffer(22)),sz=data.length;
- lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x800,true);lh.setUint32(14,c,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
- ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x800,true);ch.setUint32(16,c,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,0,true);
- const cdOff=30+nm.length+sz;ed.setUint32(0,0x06054b50,true);ed.setUint16(8,1,true);ed.setUint16(10,1,true);ed.setUint32(12,46+nm.length,true);ed.setUint32(16,cdOff,true);
- return new Blob([lh.buffer,nm,data,ch.buffer,nm,ed.buffer],{type:'application/zip'})}
 
 function wav(chs,sr){const n=chs[0].length,nc=chs.length,ab=new ArrayBuffer(44+n*nc*2),v=new DataView(ab),ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  ws(0,'RIFF');v.setUint32(4,36+n*nc*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nc,true);v.setUint32(24,sr,true);v.setUint32(28,sr*nc*2,true);v.setUint16(32,nc*2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*nc*2,true);
@@ -405,33 +397,28 @@ $('lanes').addEventListener('pointercancel',()=>{scrub=null;updateHead()});
 // ---------- AI split (SCNet on ONNX Runtime Web) ----------
 const base=new URL('./',document.baseURI).href;
 let ortLoad=null;
-function loadOrt(){return ortLoad||(ortLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src=base+'ort.webgpu.min.js';s.onload=()=>res(window.ort);s.onerror=()=>{ortLoad=null;rej(new Error('Could not load the AI runtime'))};document.head.appendChild(s)}))}
+function loadOrt(){return ortLoad||(ortLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src=base+'vendor/ort.webgpu.min.js';s.onload=()=>res(window.ort);s.onerror=()=>{ortLoad=null;rej(new Error('Could not load the AI runtime'))};document.head.appendChild(s)}))}
 
 async function fetchProgress(url,onBytes){const r=await fetch(url);if(!r.ok)throw new Error('Model download failed ('+r.status+')');
  if(!r.body)return new Uint8Array(await r.arrayBuffer());
  const rd=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onBytes(got)}
  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
 
-function fromB64(bytes){const s=new TextDecoder().decode(bytes).replace(/\s+/g,'');if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);
- const out=new Uint8Array(Math.floor(s.length*3/4)-(s.endsWith('==')?2:s.endsWith('=')?1:0));let o=0;
- for(let i=0;i<s.length;i+=1<<20){const bin=atob(s.slice(i,i+(1<<20)));for(let j=0;j<bin.length;j++)out[o++]=bin.charCodeAt(j)}return out}
-
 // model files, kept in the browser's cache after the first download
-const MODELS={small:{key:'scnet.onnx-cache',files:['scnet-model.b64.txt'],size:17578924,name:'AI model'},large:{key:'scnet-large.onnx-cache',files:['scnet-large-0.b64.txt','scnet-large-1.b64.txt','scnet-large-2.b64.txt'],size:63457304,name:'large AI model'},beat:{key:'beat.onnx-cache',files:['beat-model.b64.txt'],size:31717860}};
-async function getModel(kind,say=()=>{}){const M=MODELS[kind];let c=null;
- try{c=await caches.open('stemdrop-v1');const hit=await c.match(base+M.key);if(hit){say('Loading the '+M.name+'…',0.12);return new Uint8Array(await hit.arrayBuffer())}}catch(e){c=null}
- const parts=[];let got=0;for(const f of M.files){const p=await fetchProgress(base+f,g=>say('Downloading the '+M.name+', first time only: '+Math.round((got+g)/1e6)+' of '+Math.round(M.size/1e6)+' MB',(got+g)/M.size*0.12));parts.push(p);got+=p.length}
- const text=new Uint8Array(got);let o=0;for(const p of parts){text.set(p,o);o+=p.length}
- const model=fromB64(text);try{c&&await c.put(base+M.key,new Response(model))}catch(e){}return model}
+const MODELS={small:{file:'models/scnet.onnx',size:13184191,name:'AI model'},large:{file:'models/scnet-large.onnx',size:47592977,name:'large AI model'},beat:{file:'models/beat-this.onnx',size:23788395}};
+async function getModel(kind,say=()=>{}){const M=MODELS[kind],url=base+M.file;let c=null;
+ try{c=await caches.open('song-splitter-v1');const hit=await c.match(url);if(hit){say('Loading the '+M.name+'…',0.12);return new Uint8Array(await hit.arrayBuffer())}}catch(e){c=null}
+ const model=await fetchProgress(url,g=>say('Downloading the '+M.name+', first time only: '+Math.round(g/1e6)+' of '+Math.round(M.size/1e6)+' MB',g/M.size*0.12));
+ try{c&&await c.put(url,new Response(model))}catch(e){}return model}
 
 // the beat network hears 30 seconds from the body of the song; its answer is combined with the rhythm analysis
 async function netTempo(){const my=job,b=orig;try{const len=Math.min(30,b.duration),o=new OfflineAudioContext(1,Math.floor(len*22050),22050),src=o.createBufferSource();src.buffer=b;src.connect(o.destination);src.start(0,Math.max(0,Math.min(b.duration*.35,b.duration-len)));
  const x=(await o.startRendering()).getChannelData(0),model=await getModel('beat');if(my!==job)return;
- const w=new Worker(base+'beat-worker.js');w.onmessage=e=>{w.terminate();if(e.data.msg)console.warn('Beat network:',e.data.msg);if(my===job&&e.data.bpm)worker.postMessage({id:my,net:e.data.bpm})};w.onerror=()=>w.terminate();
+ const w=new Worker(base+'js/beat-worker.js');w.onmessage=e=>{w.terminate();if(e.data.msg)console.warn('Beat network:',e.data.msg);if(my===job&&e.data.bpm)worker.postMessage({id:my,net:e.data.bpm})};w.onerror=()=>w.terminate();
  w.postMessage({base,model:model.buffer,x},[model.buffer,x.buffer])}catch(e){console.warn('Beat network:',e)}}
 
 // one model per CPU core, each in its own worker; a worker takes one part of the song at a time
-function startWorkers(n,model){return Promise.all([...Array(n)].map(()=>new Promise(res=>{let w;try{w=new Worker(base+'scnet-worker.js')}catch(e){return res(null)}
+function startWorkers(n,model){return Promise.all([...Array(n)].map(()=>new Promise(res=>{let w;try{w=new Worker(base+'js/scnet-worker.js')}catch(e){return res(null)}
  const t=setTimeout(()=>{w.terminate();res(null)},90000),end=v=>{clearTimeout(t);if(!v)w.terminate();res(v)};
  w.onmessage=e=>end(e.data.type==='ready'?w:null);w.onerror=()=>end(null);w.postMessage({type:'init',base,model:model.slice().buffer})}))).then(a=>a.filter(Boolean))}
 const workerProc=w=>(L,R)=>(w.q=(w.q||Promise.resolve()).catch(()=>{}).then(()=>new Promise((res,rej)=>{
@@ -439,7 +426,7 @@ const workerProc=w=>(L,R)=>(w.q=(w.q||Promise.resolve()).catch(()=>{}).then(()=>
  w.postMessage({type:'seg',L,R},[L.buffer,R.buffer])})));
 
 async function getEngine(kind,say){if(ai.engine&&ai.engine.kind===kind)return ai.engine;dropEngine();const ort=await loadOrt(),run=ai.run;
- ort.env.wasm.wasmPaths=base;ort.env.wasm.numThreads=1;
+ ort.env.wasm.wasmPaths=base+'vendor/';ort.env.wasm.numThreads=1;
  const model=await getModel(kind,say);say('Starting the AI model…',0.14);
  const procs=[],on=[],eng={kind,procs,workers:[]};
  const mainRun=sess=>SCNet.processor(spec=>(eng.lock=(eng.lock||Promise.resolve()).catch(()=>{}).then(()=>sess.run({mix_spec:new ort.Tensor('float32',spec,SCNet.SHAPE)}))).then(r=>r.stems_spec.data));
@@ -504,7 +491,7 @@ function drawAll(){drawPeaks(document.querySelector('.all canvas'),orig,getCompu
 const ro=new ResizeObserver(drawAll);ro.observe($('wave'));
 // ---------- light and dark ----------
 const root=document.documentElement,isDark=()=>root.dataset.look==='dark';$('look').setAttribute('aria-pressed',isDark());
-$('look').addEventListener('click',()=>{if(isDark())delete root.dataset.look;else root.dataset.look='dark';$('look').setAttribute('aria-pressed',isDark());try{localStorage.setItem('stemdrop-look',isDark()?'dark':'light')}catch(e){}drawAll()});
+$('look').addEventListener('click',()=>{if(isDark())delete root.dataset.look;else root.dataset.look='dark';$('look').setAttribute('aria-pressed',isDark());try{localStorage.setItem('song-splitter-look',isDark()?'dark':'light')}catch(e){}drawAll()});
 
 // ---------- drag and drop ----------
 let dragN=0;const isFile=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files'),over=()=>$('overlay').classList.toggle('on',dragN>0);
@@ -516,17 +503,15 @@ $('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.val
 
 // ---------- demo song ----------
 const getAudio=async f=>{const r=await fetch(base+f);if(!r.ok)throw new Error(r.status);return new OfflineAudioContext(2,1,44100).decodeAudioData(await r.arrayBuffer())};
-const loadDemo=()=>getAudio('demo.mp3');
+const loadDemo=()=>getAudio('demo/demo.mp3');
 // the demo's stems were split ahead of time with the same AI model
 async function demoStems(){const my=job;demoWait=true;aiUI('idle','Loading stems…');laneNote('Loading…');
- try{const a=await Promise.all(LANES.map(s=>getAudio('demo-'+s.id+'.mp3')));if(my!==job||bufs)return;demoWait=false;ai.ran=$('aiSpeed').value;ai.done=true;setStems(Object.fromEntries(LANES.map((s,i)=>[s.id,a[i]])));aiUI('done','AI stems ready')}
+ try{const a=await Promise.all(LANES.map(s=>getAudio('demo/demo-'+s.id+'.mp3')));if(my!==job||bufs)return;demoWait=false;ai.ran=$('aiSpeed').value;ai.done=true;setStems(Object.fromEntries(LANES.map((s,i)=>[s.id,a[i]])));aiUI('done','AI stems ready')}
  catch(e){if(my===job&&!bufs){demoWait=false;aiUI('idle')}}}
 
 qShow();renderChroma();renderWheel();playIcon();syncMix();aiUI('idle');
 loadDemo().then(b=>{if(orig||opening)return;start(b,'Lets Go Fishin demo',true)}).catch(()=>{if(!orig&&!opening)status('MP3, WAV, M4A, FLAC or OGG')});
-(async()=>{try{downloads=await (window.claude&&window.claude.use?window.claude.use('downloads'):null);syncMix()}catch(e){}})();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

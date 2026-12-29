@@ -4,8 +4,8 @@ self.onmessage = async e => {
   const d = e.data;
   if (d.type === 'init') {
     try {
-      importScripts(d.base + 'ort.webgpu.min.js', d.base + 'scnet.js');
-      ort.env.wasm.wasmPaths = d.base; ort.env.wasm.numThreads = 1;
+      importScripts(d.base + 'vendor/ort.webgpu.min.js', d.base + 'js/scnet.js');
+      ort.env.wasm.wasmPaths = d.base + 'vendor/'; ort.env.wasm.numThreads = 1;
       const sess = await ort.InferenceSession.create(new Uint8Array(d.model), { executionProviders: ['wasm'] });
       proc = SCNet.processor(spec => sess.run({ mix_spec: new ort.Tensor('float32', spec, SCNet.SHAPE) }).then(r => r.stems_spec.data));
       postMessage({ type: 'ready' });

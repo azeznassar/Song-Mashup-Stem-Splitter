@@ -1,0 +1,58 @@
+# Song Splitter & Key Finder
+
+Split any song into stems. Get its key and BPM.
+
+Everything runs in your browser. Songs are never uploaded.
+
+![Song Splitter & Key Finder in light mode](screenshots/light.png)
+
+## What it does
+
+- Splits a song into vocals, drums, bass and melody
+- Finds the key, Camelot code and BPM, and shows which keys mix well with it
+- Plays the instrumental, a cappella, drums or melody on their own
+- Mutes, solos and sets the volume of each stem
+- Saves any stem, or your own mix, as a WAV file
+- Works on phones, and has a dark mode
+
+| Dark mode | Phone |
+|---|---|
+| <img src="screenshots/dark.png" width="560" alt="Dark mode with Instrumental selected"> | <img src="screenshots/phone.png" width="220" alt="Phone layout"> |
+
+## Run it
+
+There is nothing to install or build, but it needs a web server. Opening `index.html` directly won't work.
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+To put it online with GitHub Pages, go to **Settings > Pages**, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
+
+## Good to know
+
+- The first song downloads about 63 MB of models and software. The browser normally keeps the models after that.
+- Splitting a full song usually takes a few minutes, depending on your computer.
+- **Highest** quality downloads another 48 MB, needs about 4 GB of free memory and is much slower.
+- Key and BPM are estimates. BPM can come out at half or double the real tempo, and one click corrects it.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `index.html` | The page, its styles and most of the code |
+| `js/` | Stem splitting and beat detection |
+| `models/` | The AI models, in ONNX format |
+| `vendor/` | ONNX Runtime Web, which runs the models |
+| `demo/` | The demo song and its stems |
+| `licenses/` | Licences for the work this is built on |
+
+## Credits
+
+- Stems: [SCNet](https://github.com/starrytong/SCNet), with weights from [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training), converted with [@audio/neural-separate](https://www.npmjs.com/package/@audio/neural-separate) (all MIT)
+- BPM: [Beat This!](https://github.com/CPJKU/beat_this), using the ONNX file from [beat_this_cpp](https://github.com/mosynthkey/beat_this_cpp) (both MIT)
+- Key: profiles by Albrecht and Shanahan (2013), tuned with the [POP909 dataset](https://github.com/music-x-lab/POP909-Dataset) (MIT)
+- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
+- Demo song: an excerpt of [Let's Go Fishin'](https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin) by Karissa Hobbs, split into stems, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). **Non-commercial use only**, so replace the files in `demo/` before any commercial use.
