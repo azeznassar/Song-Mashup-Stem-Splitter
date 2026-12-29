@@ -10,14 +10,19 @@ Everything runs in your browser. Songs are never uploaded.
 
 - Splits a song into vocals, drums, bass and melody
 - Finds the key, Camelot code and BPM, and shows which keys mix well with it
+- Changes the key and speed separately, while the song plays
+- Loops any part: drag across the waveform
 - Plays the instrumental, a cappella, drums or melody on their own
 - Mutes, solos and sets the volume of each stem
-- Saves any stem, or your own mix, as a WAV file
+- Saves one stem, all stems in a ZIP, or your own mix, as WAV files at the key and speed you chose
+- Lists the key and BPM of many songs at once: drop several files or a folder, sort the list and save it as CSV
 - Works on phones, and has a dark mode
 
-| Dark mode | Phone |
+![A list of songs with their key and BPM](screenshots/songs.png)
+
+| Dark mode, with a loop | Phone |
 |---|---|
-| <img src="screenshots/dark.png" width="560" alt="Dark mode with Instrumental selected"> | <img src="screenshots/phone.png" width="220" alt="Phone layout"> |
+| <img src="screenshots/dark.png" width="560" alt="Dark mode with a changed key and a looped part"> | <img src="screenshots/phone.png" width="220" alt="Phone layout"> |
 
 ## Run it
 
@@ -36,6 +41,8 @@ To put it online with GitHub Pages, go to **Settings > Pages**, choose **Deploy 
 - The first song downloads about 63 MB of models and software. The browser normally keeps the models after that.
 - Splitting a full song usually takes a few minutes, depending on your computer.
 - **Highest** quality downloads another 48 MB, needs about 4 GB of free memory and is much slower.
+- When you drop several songs, they are all checked for key and BPM, but each one is only split into stems when you open it.
+- Changing the key leaves the drums at their original pitch, because shifted drums sound unnatural.
 - Key and BPM are estimates. BPM can come out at half or double the real tempo, and one click corrects it.
 
 ## Files
@@ -43,9 +50,9 @@ To put it online with GitHub Pages, go to **Settings > Pages**, choose **Deploy 
 | Path | What it is |
 |---|---|
 | `index.html` | The page, its styles and most of the code |
-| `js/` | Stem splitting and beat detection |
+| `js/` | Stem splitting, beat detection, key and speed changes, and file saving |
 | `models/` | The AI models, in ONNX format |
-| `vendor/` | ONNX Runtime Web, which runs the models |
+| `vendor/` | ONNX Runtime Web, which runs the models, and the Signalsmith Stretch engine |
 | `demo/` | The demo song and its stems |
 | `licenses/` | Licences for the work this is built on |
 
@@ -54,5 +61,6 @@ To put it online with GitHub Pages, go to **Settings > Pages**, choose **Deploy 
 - Stems: [SCNet](https://github.com/starrytong/SCNet), with weights from [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training), converted with [@audio/neural-separate](https://www.npmjs.com/package/@audio/neural-separate) (all MIT)
 - BPM: [Beat This!](https://github.com/CPJKU/beat_this), using the ONNX file from [beat_this_cpp](https://github.com/mosynthkey/beat_this_cpp) (both MIT)
 - Key: profiles by Albrecht and Shanahan (2013), tuned with the [POP909 dataset](https://github.com/music-x-lab/POP909-Dataset) (MIT)
+- Key and speed changes: [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT)
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Demo song: an excerpt of [Let's Go Fishin'](https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin) by Karissa Hobbs, split into stems, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). **Non-commercial use only**, so replace the files in `demo/` before any commercial use.
