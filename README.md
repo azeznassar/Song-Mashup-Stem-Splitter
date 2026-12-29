@@ -26,15 +26,7 @@ Everything runs in your browser. Songs are never uploaded.
 
 ## Run it
 
-There is nothing to install or build, but it needs a web server. Opening `index.html` directly won't work.
-
-```sh
-python3 -m http.server 8000
-```
-
-Then open <http://localhost:8000>.
-
-To put it online with GitHub Pages, go to **Settings > Pages**, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
+https://azeznassar.github.io/Song-Splitter/
 
 ## Good to know
 
