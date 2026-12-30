@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Song Splitter &amp; Key Finder</title>
-<meta name="description" content="Split any song into vocals, drums, bass and melody, and find its key and BPM. Runs entirely in your browser.">
+<title>Song Mashup &amp; Stem Splitter</title>
+<meta name="description" content="Split songs into stems, find their key and BPM, and mix them together. Runs entirely in your browser.">
 <style>
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(vendor/fonts/barlow-500.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(vendor/fonts/barlow-600.woff2) format("woff2")}
@@ -52,22 +52,29 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .vol{display:flex;align-items:center;gap:8px;color:var(--mute)}.vol input{width:84px}
 
 /* songs on the left, the open song on the right */
-.app{display:grid;grid-template-columns:320px minmax(0,1fr);align-items:start}
-.side{position:sticky;top:var(--bar);height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar));background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
-#list{display:flex;flex-direction:column;min-height:0;flex:1}
-.lh{padding:14px 16px 10px}.lh h2,.side .none h2{font-size:19px}#listMsg{color:var(--mute);font-size:14px;display:block;min-height:20px}
-.la{display:flex;gap:6px;margin-top:10px}.la button{flex:1 1 auto;padding:0 8px}
+.app{display:grid;grid-template-columns:var(--side,320px) minmax(0,1fr);align-items:start}
+.side{position:sticky;top:var(--bar);height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar));background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;container:side/inline-size}
+.sh{display:flex;align-items:flex-start;gap:8px;padding:12px 10px 10px 16px;position:relative}.sh>div{flex:1}.sh h2{font-size:19px}
+#listMsg{color:var(--mute);font-size:14px;display:block}#listMsg:empty{display:none}
+#sideBtn{width:36px;min-height:36px;padding:0;display:grid;place-items:center;background:none;box-shadow:none;color:var(--mute);flex:none}#sideBtn:hover{background:var(--btn);color:var(--ink)}
+.chev{color:var(--mute);transition:transform .15s}[aria-expanded=true]>.chev{transform:rotate(180deg)}#sideBtn .chev{display:none}
+#sideBody{flex:1;min-height:0;display:flex;flex-direction:column}#list{display:flex;flex-direction:column;min-height:0;flex:1}
+.la{display:flex;gap:6px;padding:0 16px 12px}.la button{flex:1 1 auto;padding:0 8px}
+.grip{position:absolute;z-index:3;top:0;bottom:0;right:-5px;width:9px;cursor:col-resize;touch-action:none}.grip::after{content:"";position:absolute;inset:0 3px;background:var(--hot);opacity:0;transition:opacity .15s}.grip:hover::after,.grip:focus-visible::after,.grip.on::after{opacity:1}.grip:focus-visible{outline:0}
+.wide{white-space:pre}#tuneBtn{display:none}
+@media(min-width:1001px){.slim{--side:52px!important}.slim #sideBody,.slim .sh>div,.slim .grip{display:none}.slim .sh{padding:12px 7px}.slim .ar{transform:scaleX(-1);transform-origin:15px 12px}}
 .lt{flex:1;overflow:auto;background:var(--well);overscroll-behavior:contain;border-top:1px solid var(--line)}
 table{width:100%;border-collapse:collapse}
 th{position:sticky;top:0;z-index:1;background:var(--well);padding:0;text-align:start}
 th button{background:none;box-shadow:none;color:var(--mute);font-size:14px;font-weight:500;padding:0 6px}
 td{padding:0 6px;height:max(38px,var(--h));font-size:15px;white-space:nowrap}
 td:first-child{width:99%;max-width:0;padding:0}td:first-child button{background:none;box-shadow:none;width:100%;text-align:start;overflow:hidden;text-overflow:ellipsis;padding:0 6px 0 16px;line-height:var(--h);font-weight:500}th:first-child button{padding-left:16px}
-.lt :is(th,td):is(:nth-child(2),:nth-child(5)){display:none}
+@container side (max-width:439px){.lt :is(th,td):is(:nth-child(2),:nth-child(5)){display:none}}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}tbody tr.on{background:color-mix(in srgb,var(--hot) 24%,var(--well));box-shadow:inset 3px 0 var(--hot)}
 td.no{color:var(--mute)}td.ok{color:var(--link);font-weight:600}td.st{min-width:58px}td.x{padding:0}td.x button,th.x{width:34px}td.x button{padding:0;background:none;box-shadow:none;color:var(--mute);font-weight:500}td.x button:hover{color:var(--ink)}td.x button.sure{width:auto;padding:0 8px;background:var(--bad);color:light-dark(#fff,#2a0905)}
-.none{padding:14px 16px;color:var(--mute);font-size:15px}.none h2{color:var(--ink);margin-bottom:6px}#list:not([hidden])+.none{display:none}
+.none{padding:0 16px;color:var(--mute);font-size:15px}#list:not([hidden])+.none{display:none}
 
+.app>.main{container:main/inline-size}
 .main{padding:16px 16px 40px;display:grid;gap:12px;max-width:1700px;width:100%;margin-inline:auto}
 .title{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap}
 #name{font-size:26px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -158,35 +165,47 @@ td.no{color:var(--mute)}td.ok{color:var(--link);font-weight:600}td.st{min-width:
 kbd{font:600 14px var(--font);color:var(--ink);background:var(--btn);border-radius:3px;padding:2px 7px;box-shadow:0 1px 0 var(--line)}
 #overlay{position:fixed;inset:0;z-index:9;background:var(--hot);color:var(--onhot);display:none;place-items:center;text-align:center;font-size:clamp(32px,6vw,60px);font-weight:700;padding:24px}#overlay.on{display:grid}
 
-@media(max-width:1240px){.vol{display:none}.rack .lcd{grid-template-columns:minmax(0,1fr);padding-bottom:8px}.rack .fix{justify-content:flex-start;text-align:left}#kVal{min-width:0}.ctl>span{margin:0}}
-@media(min-width:701px) and (max-width:1240px){.rack>div:first-child .ctl>span{display:none}}
+@media(max-width:1240px){.vol{display:none}}
+@container main (max-width:920px){.rack .lcd{grid-template-columns:minmax(0,1fr);padding-bottom:8px}.rack .fix{justify-content:flex-start;text-align:left}#kVal{min-width:0}.ctl>span{margin:0}}
+@media(min-width:701px){@container main (max-width:920px){.rack>div:first-child .ctl>span{display:none}}}
 @media(max-width:1000px){
  :root{--bar:auto}
  .bar{position:static;flex-wrap:wrap;gap:4px 12px;padding-block:10px}.brand{display:contents}.logo{flex:1}.brand p{order:3;flex-basis:100%}
  .dock{position:fixed;z-index:8;left:0;right:0;bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}.dock>div{max-width:640px;margin:auto}.dock button{width:44px;height:44px}.dock .lcd{flex:1;height:44px;margin-right:0}
- .app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;border:0;border-bottom:1px solid var(--line)}.side .none{display:none}.lt{max-height:300px}
- .lt :is(th,td):is(:nth-child(2),:nth-child(5)){display:table-cell}
- .main{padding-bottom:110px}
+ /* the songs list folds into one row */
+ .app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;border:0;border-bottom:1px solid var(--line)}.side:has(#list[hidden]),.grip{display:none}
+ .sh{align-items:center;padding:2px 8px 2px 16px;min-height:48px}.sh>div{display:flex;align-items:baseline;gap:10px}.sh h2{font-size:17px}#listMsg{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #sideBtn .pane{display:none}#sideBtn .chev{display:block}#sideBtn::after{content:"";position:absolute;inset:0}.side:not(.open) #sideBody{display:none}
+ .lt{max-height:300px}.main{padding-bottom:110px}
 }
 @media(max-width:700px){
- .lt :is(th,td):is(:nth-child(2),:nth-child(5)){display:none}
- .main{padding-inline:10px}#now{display:none}#time{flex:1}
- .rack{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rack>div{display:contents}.rack .lcd{grid-template-columns:minmax(0,1fr);margin:10px 5px 0 10px;padding:8px 12px 2px;order:1}.rack>div:nth-child(2) .lcd{margin:10px 10px 0 5px}
- .rack .fix{justify-content:flex-start;text-align:left}.big{font-size:clamp(24px,7.4vw,34px)}
- .rack .cam .lcd{grid-column:1/-1;order:2;margin-right:10px;grid-template-columns:auto auto 1fr;padding-block:6px}.cam .lcd h2{grid-column:auto}.cam .big{font-size:22px}.cam .fix{justify-content:flex-end!important}
- .ctl{grid-column:1/-1;order:3;margin:10px 10px 0}.cam .ctl{margin-bottom:10px}
- .ai{width:100%;margin:0}#aiMsg{flex:1}
- .bar2{flex-direction:column;align-items:stretch}#presets{flex-wrap:wrap}#presets button{flex:1 0 auto;padding:0 10px}.sv{flex-wrap:nowrap}.sv>button{flex:1 1 auto;min-width:0!important;padding:0 6px}
- #qMenu{right:0}
- .lane{grid-template-columns:minmax(0,1fr)}.who{border:0;padding-block:6px}.ms button{width:44px}.save{width:44px}.tl{height:56px}.all .tl{height:76px}.nav .who{padding-block:4px}.mt{height:36px}
+ .wide,.brand p{display:none}.bar{padding:8px 12px;flex-wrap:nowrap}.logo{font-size:17px}#look{background:none;box-shadow:none}
+ .main{padding:12px 10px 96px;gap:10px}.sh{padding-left:12px}.la{padding-inline:12px}
+ #now{display:none}#time{flex:1;padding:0 6px;min-width:0}.dock button{background:none;box-shadow:none}
+ .title{gap:0 12px;padding-inline:2px}#name{font-size:22px;flex:0 1 auto}#status{font-size:15px}
+ /* key, tempo and Camelot in one row; the controls open below */
+ .rack{grid-template-columns:auto auto auto;justify-content:space-between;padding:10px 12px 0;background:var(--lcd);color:var(--lcdink);overflow:hidden}.rack>div{display:contents}
+ .rack .lcd{display:block;padding:0;background:none;box-shadow:none;order:1}.big{font-size:clamp(20px,6.400vw,28px)}.rack .fix{justify-content:flex-start;text-align:left;font-size:14px;gap:0 10px;flex-wrap:nowrap}.fix button{min-height:40px;font-size:14px}.cam .fix{display:none}
+ .rack .ctl{display:none;grid-column:1/-1;order:2;margin:0 -12px;padding:8px 12px 0;background:var(--panel);color:var(--ink)}.rack.open .ctl{display:flex}.rack .ctl.end{padding-bottom:8px}.ctl>span{min-width:46px}
+ #tuneBtn{display:flex;align-items:center;justify-content:space-between;order:3;grid-column:1/-1;margin:0 -12px;padding:0 12px;border-radius:0;background:var(--panel);box-shadow:none;border-top:1px solid var(--line);font-size:15px}
+ /* tracks first, then borrowed vocals and saving */
+ .mh{flex-wrap:wrap;gap:4px 12px;padding:8px 12px}.mh h2{font-size:17px}.ai{flex:1 1 230px;margin:0;gap:8px;justify-content:flex-end}#aiMsg{flex:1 1 90px;font-size:14px;line-height:1.25}#qBtn{background:none;box-shadow:none;padding:0;font-size:15px}
+ .bar2{display:contents}#presets{order:1;margin:8px 0;padding:0 12px;border-radius:0;background:none;box-shadow:none;overflow-x:auto;scrollbar-width:none;gap:6px;scroll-padding-inline:12px}#presets::-webkit-scrollbar{display:none}#presets button{flex:none;min-height:40px;padding:0 13px;background:var(--btn);color:var(--ink);border-radius:20px}#presets button[aria-pressed=true]{background:var(--hot);color:var(--onhot)}
+ #lanes{order:2;border-radius:0;border-bottom:1px solid var(--line)}.mash{order:3;padding:10px 12px 0}#mashBtn{width:100%}.mash .on{width:100%;justify-content:space-between;padding:4px 4px 4px 12px}.mash .on>span{flex:1 1 60%;max-width:none}.mash .st button{width:40px}#mashOff{background:none;box-shadow:none}
+ .sv{order:4;padding:10px 12px 12px;flex-wrap:nowrap}.sv>button{flex:1 1 auto;min-width:0!important;padding:0 6px}#fmt button{padding:0 10px}
+ .lane{grid-template-columns:minmax(0,1fr)}.who{border:0;padding:0 4px 0 14px;gap:2px;min-height:44px}.lane h3{font-size:15px}.tl{height:48px}.all .tl{height:70px}.mt{display:none}.knob{width:34px;height:34px;margin-right:4px}
+ .ms{gap:0}.ms button,.save,#snap{background:none;box-shadow:none;width:44px;color:var(--mute)}#snap{width:auto}.save svg{width:18px;height:18px}
+ .all h3{display:none}.all .who div{min-height:0;display:flex;align-items:center}#lpClear,#lpSave{margin:0 6px 0 0;min-height:36px;padding:0 10px}
+ .nav{grid-template-columns:auto minmax(0,1fr)}.nav h3{display:none}.nav .who{padding:0 4px;gap:0}.nav button{background:none;box-shadow:none;width:40px;min-height:44px}.ov{height:44px}
  .more details>.keys{grid-template-columns:minmax(0,1fr)}.wheel{max-width:300px}
 }
+@media(hover:none) and (pointer:coarse){.kb{display:none}}
 </style>
 <script>try{if(localStorage.getItem('song-splitter-theme')==='light')document.documentElement.dataset.look='light'}catch(e){}</script>
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><div class="logo">Song Splitter &amp; Key Finder</div><p>Split any song into stems. Get its key and BPM.</p></div>
+  <div class="brand"><div class="logo">Song Mashup &amp; Stem Splitter</div><p>Split songs. Find key and BPM. Make mashups.</p></div>
   <div class="dock" role="group" aria-label="Playback"><div>
   <button id="play" aria-label="Play" disabled></button>
   <button id="toStart" aria-label="Back to start" title="Back to start"><svg class="i" viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
@@ -195,25 +214,30 @@ kbd{font:600 14px var(--font);color:var(--ink);background:var(--btn);border-radi
   <div class="lcd"><div id="time">0:00 / 0:00</div><div id="now"></div></div>
   <label class="vol"><svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><input type="range" id="mvol" min="0" max="1" step="0.01" value="1" aria-label="Volume"></label>
   </div></div>
-  <div class="acts"><button id="look" aria-label="Dark mode" aria-pressed="false" title="Switch light or dark"><svg class="i moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg><svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg></button><label class="btn pri" id="pick">Upload songs<input type="file" id="file" multiple aria-label="Upload songs" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac"></label></div>
+  <div class="acts"><button id="look" aria-label="Dark mode" aria-pressed="false" title="Switch light or dark"><svg class="i moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg><svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg></button><label class="btn pri" id="pick">Upload<span class="wide">&nbsp;songs</span><input type="file" id="file" multiple aria-label="Upload songs" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac"></label></div>
 </header>
 <div class="app">
-<aside class="side" aria-label="Your songs">
-  <section id="list" hidden>
-    <div class="lh"><h2>Songs</h2><span id="listMsg" role="status"></span><div class="la"><button id="splitAll" class="pri">Split all</button><button id="csv">Save as CSV</button><button id="clear">Remove all</button></div></div>
-    <div class="lt"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
-  </section>
-  <div class="none"><h2>Songs</h2><p>Drop songs or a folder anywhere on this page. They stay on your computer.</p></div>
+<aside class="side" id="side" aria-label="Your songs">
+  <div class="sh"><div><h2>Songs</h2><span id="listMsg" role="status"></span></div><button id="sideBtn" aria-controls="sideBody"><svg class="i pane" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="ar" d="m16.500 9-3 3 3 3"/></svg><svg class="i chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
+  <div id="sideBody">
+    <section id="list" hidden>
+      <div class="la"><button id="splitAll" class="pri">Split all</button><button id="csv">Save as CSV</button><button id="clear">Remove all</button></div>
+      <div class="lt"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <p class="none">Drop songs or a folder anywhere on this page. They stay on your computer.</p>
+  </div>
+  <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the songs list" aria-valuemin="260" aria-valuemax="640" tabindex="0" title="Drag to resize, double-click to reset"></div>
 </aside>
 <main class="main">
   <div class="title"><h1 id="name">Drop songs here</h1><p id="status" role="status">Loading a short demo…</p><button id="fresh" title="Back to how the song was when you added it" hidden>Reset mix</button></div>
-  <section class="panel rack" aria-label="Key and tempo">
+  <section class="panel rack" id="rack" aria-label="Key and tempo">
     <div><div class="lcd"><h2 id="hKey">Key</h2><div class="big" id="kKey">–</div><div class="fix"><button id="keyAlt" hidden></button></div></div>
       <div class="ctl" role="group" aria-label="Change key"><span>Key</span><button class="sq" id="kDn" aria-label="Key down one semitone">−</button><output id="kVal">Original</output><button class="sq" id="kUp" aria-label="Key up one semitone">+</button></div></div>
     <div><div class="lcd"><h2 id="hBpm">Tempo</h2><div class="big" id="kBpm">–</div><div class="fix"><span id="bpmFix" hidden style="display:flex;gap:14px"><button id="half" title="Halve the tempo"></button><button id="dbl" title="Double the tempo"></button></span></div></div>
       <div class="ctl" role="group" aria-label="Change speed"><span>Speed</span><button class="sq" id="sDn" aria-label="Slower">−</button><input type="range" id="speed" min="50" max="150" step="1" value="100" aria-label="Speed in percent"><button class="sq" id="sUp" aria-label="Faster">+</button><output id="sVal">100%</output></div></div>
     <div class="cam"><div class="lcd"><h2>Camelot</h2><div class="big" id="kCam">–</div><div class="fix"><span id="mixLine" hidden>Mixes with <span id="kMix"></span></span></div></div>
       <div class="ctl end"><button id="copy" title="Copy the key, Camelot code and tempo" disabled>Copy</button><button id="tReset" title="Back to the original key and speed" hidden>Reset</button></div></div>
+    <button id="tuneBtn" aria-expanded="false" aria-controls="rack"><span id="tuneTxt">Change key and speed</span><svg class="i chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
   </section>
   <section class="panel stems" aria-label="Stems">
     <div id="aiBar" data-state="idle"><div class="mh"><h2>Stems</h2><div class="ai"><span id="aiMsg" role="status"></span><div class="q" id="q"><button id="qBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="qMenu"><span id="qName"></span><svg class="i" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button><div id="qMenu" role="listbox" aria-label="Split quality" tabindex="-1" hidden></div><select hidden id="aiSpeed" aria-label="AI split quality"><option value="0.5" selected>Best quality</option><option value="0.9">Faster</option><option value="large">Highest, very slow</option></select></div><button class="pri" id="aiGo" hidden>Split with AI</button><button id="aiStop" hidden>Cancel</button></div></div><div class="pt"><div id="aiFill"></div></div></div>
@@ -228,7 +252,7 @@ kbd{font:600 14px var(--font);color:var(--ink);background:var(--btn);border-radi
   </section>
   <div class="more panel">
     <details><summary>Key and mixing guide</summary><div class="keys"><div class="wheel" id="wheel"></div><div><p>Songs in the shaded keys blend well with this one. The bars show how much of each note was heard; the brightest is the home note. Key and tempo are estimates, so trust your ears.</p><div class="chroma" id="chroma"></div><p id="facts" hidden>Average level <span id="kLoud"></span></p></div></div></details>
-    <details><summary>Keyboard shortcuts</summary><div><p><kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> skip 5 seconds &nbsp; <kbd>Home</kbd> back to start &nbsp; <kbd>L</kbd> repeat &nbsp; <kbd>C</kbd> click on the beat &nbsp; <kbd>[</kbd> <kbd>]</kbd> set where a loop starts and ends &nbsp; <kbd>Esc</kbd> clear the loop, and hold <kbd>Alt</kbd> while dragging a loop to ignore the beat &nbsp; <kbd>1</kbd> to <kbd>5</kbd> choose what plays &nbsp; <kbd>+</kbd> <kbd>-</kbd> zoom, <kbd>0</kbd> show the whole song. Pinch on a trackpad also zooms, and scrolling sideways moves along the song</p></div></details>
+    <details class="kb"><summary>Keyboard shortcuts</summary><div><p><kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> skip 5 seconds &nbsp; <kbd>Home</kbd> back to start &nbsp; <kbd>L</kbd> repeat &nbsp; <kbd>S</kbd> show or hide the songs list &nbsp; <kbd>C</kbd> click on the beat &nbsp; <kbd>[</kbd> <kbd>]</kbd> set where a loop starts and ends &nbsp; <kbd>Esc</kbd> clear the loop, and hold <kbd>Alt</kbd> while dragging a loop to ignore the beat &nbsp; <kbd>1</kbd> to <kbd>5</kbd> choose what plays &nbsp; <kbd>+</kbd> <kbd>-</kbd> zoom, <kbd>0</kbd> show the whole song. Pinch on a trackpad also zooms, and scrolling sideways moves along the song</p></div></details>
     <details><summary>About and credits</summary><div><p>Your songs are never uploaded. Songs you split are kept in this browser until you remove them, or clear the browser's data. An AI model on your device separates the stems, which usually takes a few minutes. Models are downloaded once and kept: about 50 to 65 MB for stems and tempo, plus 48 MB if you choose Highest, which uses a larger model, needs about 4 GB of free memory and can take many times longer.</p><p>Demo song: <a href="https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin">Let’s Go Fishin’</a> by Karissa Hobbs, a shortened excerpt, used under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> (non-commercial).</p><p>AI stems: SCNet and SCNet-large by Weinan Tong and colleagues (MIT licence), weights as published in ZFTurbo's Music-Source-Separation-Training (MIT), converted with audiojs's @audio/neural-separate scripts; runs on ONNX Runtime Web (MIT). Tempo: Beat This! by Foscarin, Schlüter and Widmer (MIT), combined with rhythm analysis. Key and speed changes: Signalsmith Stretch by Geraint Luff (MIT). MP3 files: <a href="https://lame.sourceforge.io">LAME</a>, through lamejs (LGPL). Font: Barlow by Jeremy Tribby (OFL). Key: built on key profiles by Albrecht and Shanahan (2013) and tuned with songs from the POP909 dataset.</p></div></details>
   </div>
 
@@ -359,6 +383,25 @@ async function analyse(b,first){const w=newWorker();try{const{a}=await ask(w,cha
 
 const restNote=()=>isDemo?'Until then, try the demo: “Let’s Go Fishin’” by Karissa Hobbs':fmt(orig.duration)+' long';
 
+// ---------- songs list: folds away, and widens on a computer ----------
+const narrow=matchMedia('(max-width:1000px)'),app=document.querySelector('.app');let slim=false,open=false,sideW=320;
+try{slim=localStorage.getItem('song-splitter-side')==='0';sideW=+localStorage.getItem('song-splitter-width')||320}catch(e){}
+const keep2=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+// never so wide that the tracks get squeezed
+const fitSide=w=>Math.round(Math.max(260,Math.min(640,Math.max(320,innerWidth-700),w)));
+function sideUI(){const on=narrow.matches?open:!slim,b=$('sideBtn'),t=(on?'Hide':'Show')+' the songs list';app.classList.toggle('slim',slim);$('side').classList.toggle('open',open);b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',t);b.title=t+' (S)';const w=fitSide(sideW);app.style.setProperty('--side',w+'px');$('grip').setAttribute('aria-valuenow',w)}
+function toggleSide(on){if(narrow.matches)open=on===undefined?!open:on;else{slim=on===undefined?!slim:!on;keep2('song-splitter-side',slim?'0':'1')}sideUI()}
+const setSide=w=>{sideW=fitSide(w);sideUI();keep2('song-splitter-width',sideW)};
+$('sideBtn').addEventListener('click',()=>toggleSide());narrow.addEventListener('change',sideUI);addEventListener('resize',sideUI);
+{const g=$('grip');let from=320;g.addEventListener('pointerdown',e=>{if(e.button)return;from=sideW;e.preventDefault();g.setPointerCapture(e.pointerId);g.classList.add('on')});
+g.addEventListener('pointermove',e=>{if(!g.hasPointerCapture(e.pointerId))return;if(e.clientX<150){g.classList.remove('on');g.releasePointerCapture(e.pointerId);setSide(from);toggleSide(false)}else setSide(e.clientX)});
+for(const t of['pointerup','pointercancel'])g.addEventListener(t,()=>g.classList.remove('on'));g.addEventListener('dblclick',()=>setSide(320));
+g.addEventListener('keydown',e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();setSide(sideW+d)}})}
+// on a phone, choosing a song folds the list away again
+$('rows').addEventListener('click',e=>{if(narrow.matches&&e.target.closest('tr')&&!e.target.closest('.x'))toggleSide(false)});
+$('tuneBtn').addEventListener('click',()=>{const on=$('rack').classList.toggle('open');$('tuneBtn').setAttribute('aria-expanded',on)});
+sideUI();
+
 // ---------- each song keeps its mix ----------
 // volumes, mutes, key, speed, loop and borrowed vocals are saved with the song as they change, and come back when it is opened
 let quiet=true;
@@ -382,7 +425,7 @@ function addFiles(files){const list=[...files].filter(isAudio);if(!list.length){
 const size=b=>b>1e9?(b/1e9).toFixed(1)+' GB':Math.round(b/1e6)+' MB';
 const stemState=s=>task&&task.s===s?Math.round(task.p*100)+'%':line.includes(s)?'In line':s.saved||(s===cur&&bufs)?'Ready':s.split==='bad'?'Failed':'–';
 function ordered(){const c=COLS.find(c=>c[0]===sortBy),v=c?c[2]:s=>s.n;return songs.slice().sort((a,b)=>{if((a.state==='bad')!==(b.state==='bad'))return a.state==='bad'?1:-1;const x=v(a),y=v(b);return(x<y?-1:x>y?1:a.n-b.n)*(sortUp?1:-1)})}
-function renderList(){$('list').hidden=!songs.length;if(!songs.length)return;const done=songs.filter(s=>s.state==='done').length,bad=songs.filter(s=>s.state==='bad').length;
+function renderList(){$('list').hidden=!songs.length;if(!songs.length){$('listMsg').textContent='';return}const done=songs.filter(s=>s.state==='done').length,bad=songs.filter(s=>s.state==='bad').length;
  $('listMsg').textContent=done+bad<songs.length?'Analysed '+done+' of '+songs.length:songs.length+(songs.length===1?' song':' songs')+(bad?', '+bad+' could not be read':'');
  const kept=songs.reduce((a,x)=>a+(x.saved?x.size:0),0),todo=songs.filter(x=>x.state!=='bad'&&!x.saved&&!line.includes(x)&&!(task&&task.s===x)).length;if(kept)$('listMsg').textContent+=' · '+size(kept)+' saved in this browser';
  $('splitAll').hidden=!todo&&!line.length&&!(task&&task.s!==cur);$('splitAll').textContent=line.length||(task&&task.s!==cur)?'Stop splitting':songs.length>1?'Split all':'Split';$('splitAll').classList.toggle('pri',$('splitAll').textContent!=='Stop splitting');$('csv').disabled=!done;
@@ -456,7 +499,7 @@ function renderChroma(){const k=shifted(curKey),scale=k?(k.mode?[0,2,3,5,7,8,10]
 
 // ---------- change key and speed ----------
 function setTune(k,v){k=Math.max(-12,Math.min(12,k));v=Math.max(50,Math.min(150,v));const same=k===semis&&v===speed;semis=k;speed=v;
- $('kVal').textContent=k?(k>0?'+':'−')+Math.abs(k)+(Math.abs(k)===1?' semitone':' semitones'):'Original';$('sVal').textContent=v+'%';$('speed').value=v;fill($('speed'));$('kDn').disabled=k===-12;$('kUp').disabled=k===12;$('sDn').disabled=v===50;$('sUp').disabled=v===150;$('tReset').hidden=!tuned();
+ $('kVal').textContent=k?(k>0?'+':'−')+Math.abs(k)+(Math.abs(k)===1?' semitone':' semitones'):'Original';$('sVal').textContent=v+'%';$('tuneTxt').textContent=k||v!==100?[k?'Key '+(k>0?'+':'−')+Math.abs(k):'',v!==100?'Speed '+v+'%':''].filter(Boolean).join(', '):'Change key and speed';$('speed').value=v;fill($('speed'));$('kDn').disabled=k===-12;$('kUp').disabled=k===12;$('sDn').disabled=v===50;$('sUp').disabled=v===150;$('tReset').hidden=!tuned();
  if(same)return;noteMix();showKey();if(bpm)showBpm();retune()}
 $('kDn').addEventListener('click',()=>setTune(semis-1,speed));$('kUp').addEventListener('click',()=>setTune(semis+1,speed));$('sDn').addEventListener('click',()=>setTune(semis,speed-1));$('sUp').addEventListener('click',()=>setTune(semis,speed+1));
 $('speed').addEventListener('input',e=>setTune(semis,+e.target.value));$('tReset').addEventListener('click',()=>{setTune(0,100);$('kUp').focus()});
@@ -622,7 +665,7 @@ $('lpClear').addEventListener('click',()=>{setRegion(null);restart();$('wave').f
 $('play').addEventListener('click',toggle);$('toStart').addEventListener('click',()=>seekTo(0));$('loop').addEventListener('click',()=>setLoop(!looping));
 $('mvol').addEventListener('input',e=>{fill(e.target);if(master)master.gain.setTargetAtTime(+e.target.value,ctx.currentTime,.015)});
 addEventListener('keydown',e=>{if(!orig||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target,tag=t.tagName;if(/SELECT|TEXTAREA/.test(tag)||(tag==='INPUT'&&(t.type!=='range'||/^(Arrow|Home|End|Page)/.test(e.key))))return;
- if(e.code==='Space'){if(/BUTTON|SUMMARY/.test(tag))return;toggle()}else if(e.key==='ArrowLeft')seekTo(pos()-5);else if(e.key==='ArrowRight')seekTo(pos()+5);else if(e.key==='Home')seekTo(0);else if(e.key.toLowerCase()==='l'&&!e.repeat)setLoop(!looping);else if(e.key.toLowerCase()==='c'&&!e.repeat)setClick(!clicking);else if(e.key==='+'||e.key==='=')zoomBy(2);else if(e.key==='-')zoomBy(.5);else if(e.key==='0')setView(1,0);else if(e.key==='['||e.key===']'){const t=pos(),r=region||{a:0,b:orig.duration};if(e.key==='[')setRegion(t,t<r.b?r.b:orig.duration);else setRegion(t>r.a?r.a:0,t);restart()}else if(e.key==='Escape'&&region){setRegion(null);restart()}else if(/^[1-5]$/.test(e.key))preset(e.key-1);else return;e.preventDefault()});
+ if(e.code==='Space'){if(/BUTTON|SUMMARY/.test(tag))return;toggle()}else if(e.key==='ArrowLeft')seekTo(pos()-5);else if(e.key==='ArrowRight')seekTo(pos()+5);else if(e.key==='Home')seekTo(0);else if(e.key.toLowerCase()==='l'&&!e.repeat)setLoop(!looping);else if(e.key.toLowerCase()==='c'&&!e.repeat)setClick(!clicking);else if(e.key==='+'||e.key==='=')zoomBy(2);else if(e.key==='-')zoomBy(.5);else if(e.key==='0')setView(1,0);else if(e.key==='s'||e.key==='S')toggleSide();else if(e.key==='['||e.key===']'){const t=pos(),r=region||{a:0,b:orig.duration};if(e.key==='[')setRegion(t,t<r.b?r.b:orig.duration);else setRegion(t>r.a?r.a:0,t);restart()}else if(e.key==='Escape'&&region){setRegion(null);restart()}else if(/^[1-5]$/.test(e.key))preset(e.key-1);else return;e.preventDefault()});
 
 // click a lane to move through the song, drag across it to loop that part, or drag the loop's edges
 const at=(e,el)=>{const r=el.getBoundingClientRect();return(viewL+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/zoom)*orig.duration};

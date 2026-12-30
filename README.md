@@ -1,10 +1,14 @@
-# Song Splitter & Key Finder
+# Song Mashup & Stem Splitter
 
-Split any song into stems. Get its key and BPM.
+**Split songs into stems, find their key and BPM, and mix them together.**
 
-Everything runs in your browser. Songs are never uploaded.
+Song Mashup & Stem Splitter separates a song into vocals, drums, bass and melody using AI. You can change the key and speed, loop a section on the beat, or put one song's vocals over another's instrumental, then save the result as MP3 or WAV.
 
-![Song Splitter & Key Finder with a looped part](screenshots/dark.png)
+Everything runs in your browser. There's no account and nothing to install, and your songs are never uploaded.
+
+https://azeznassar.github.io/Song-Splitter/
+
+![Song Mashup & Stem Splitter with a looped part](screenshots/dark.png)
 
 ## What it does
 
@@ -12,6 +16,7 @@ Everything runs in your browser. Songs are never uploaded.
 - Finds the key, Camelot code and BPM, and shows which keys mix well with it
 - Changes the key and speed separately, while the song plays
 - Loops any part: drag across the waveform, and it snaps to the beat. Save the loop as a WAV that repeats without a gap and carries its tempo, for music software
+- Folds the songs list away, or widens it, so the tracks get the space they need
 - Zooms in on the timeline, down to single beats
 - Plays a click on the beat, with a higher click at the start of each bar
 - Puts the vocals of one song over the instrumental of another, matched in beat and key
@@ -30,10 +35,6 @@ Everything runs in your browser. Songs are never uploaded.
 | Light mode | Phone |
 |---|---|
 | <img src="screenshots/light.png" width="560" alt="Light mode"> | <img src="screenshots/phone.png" width="220" alt="Phone layout"> |
-
-## Run it
-
-https://azeznassar.github.io/Song-Splitter/
 
 ## Good to know
 
